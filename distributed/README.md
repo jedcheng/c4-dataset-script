@@ -68,6 +68,22 @@ cap a little under the real limit (470 for a 500 Mbit/s budget).
 so a second run keeps its own DB next to the first:
 `CC_STATE=state_v2 CC_CONFIG=hosts_v2.json python3 controller.py status`.
 
+### Adding a new crawl (e.g. a monthly dump that just came out)
+
+Safe while `run` is going; the new chunks are picked up within a minute
+(first, with `newest_first`):
+
+```bash
+cd distributed
+export CC_STATE=$PWD/state_v2 CC_CONFIG=$PWD/hosts_v2.json   # always set both
+curl -s https://index.commoncrawl.org/collinfo.json | python3 -c \
+  "import json,sys; print([c['id'] for c in json.load(sys.stdin)][:3])"   # newest crawl ids
+python3 controller.py init --crawls CC-MAIN-2026-51          # comma-separate several
+```
+
+Without the two variables `init` writes to the first run's `state/` instead.
+The crawl's year must be in `years`.
+
 Throughput reference (after the SC-filter speedup, ~3.6 s CPU per WET file on
 a modern core): an 8-vCPU Azure VM ≈ 1 Gbit/s worth of WET files, so the
 on-premise hosts are capped (`max_mbps`) to keep the lab/office networks usable.
