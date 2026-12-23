@@ -22,8 +22,9 @@ import subprocess
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# CC_STATE selects another run's database, as in controller.py
+DB = os.path.join(os.path.abspath(os.environ.get("CC_STATE", os.path.join(HERE, "state"))), "state.db")
 OUT = os.path.join(HERE, "usage")
-DB = os.path.join(HERE, "state", "state.db")
 METRICS = ["Percentage CPU", "Network In Total", "Network Out Total"]
 UTC = dt.timezone.utc
 
@@ -130,15 +131,17 @@ def summary(metrics, chunks):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rg", default="CANTONESE-LLM")
+    ap.add_argument("--out", default=OUT, help="output dir (default usage/, the first run's record)")
     args = ap.parse_args()
-    os.makedirs(OUT, exist_ok=True)
+    out = args.out
+    os.makedirs(out, exist_ok=True)
     metrics = azure_metrics(args.rg)
     chunks = chunk_rows()
-    write_csv(os.path.join(OUT, "azure_metrics_hourly.csv"), metrics)
-    write_csv(os.path.join(OUT, "chunks.csv"), chunks)
-    with open(os.path.join(OUT, "summary.md"), "w") as f:
+    write_csv(os.path.join(out, "azure_metrics_hourly.csv"), metrics)
+    write_csv(os.path.join(out, "chunks.csv"), chunks)
+    with open(os.path.join(out, "summary.md"), "w") as f:
         f.write(summary(metrics, chunks))
-    print(f"wrote {len(metrics)} metric rows, {len(chunks)} chunk rows -> {OUT}")
+    print(f"wrote {len(metrics)} metric rows, {len(chunks)} chunk rows -> {out}")
 
 
 if __name__ == "__main__":
